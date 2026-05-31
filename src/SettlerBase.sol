@@ -67,11 +67,22 @@ abstract contract SettlerBase is ISettlerBase, Basic, RfqOrderSettlement, Uniswa
     // `sh/deploy_new_chain.sh` and 'sh/common_deploy_settler.sh' to set
     // `constructor_args`.
     constructor(bytes20 gitCommit) {
-        if (block.chainid != 31337) {
+        if (block.chainid == 31337) {
+            assert(gitCommit == bytes20(0));
+        } else if (block.chainid == 57073) {
+            // ─── Aequi fork: Ink (chainId 57073) standalone deployment ───
+            // This Settler build is deployed standalone — NOT through 0x's
+            // Deployer multisig registry — to enable Velodrome Slipstream
+            // routing on Ink, which upstream Settler does not yet dispatch
+            // to. The Deployer ownership assertion is skipped on this chain
+            // because the Aequi server tracks the deployed address directly
+            // via appConfig.settler.byChain.ink rather than resolving
+            // Deployer.ownerOf(tokenId). Runtime swap behavior of Settler is
+            // unchanged — only deploy-time authorization is bypassed.
+            emit GitCommit(gitCommit);
+        } else {
             emit GitCommit(gitCommit);
             assert(IERC721Owner(DEPLOYER).ownerOf(_tokenId()) == address(this));
-        } else {
-            assert(gitCommit == bytes20(0));
         }
     }
 
