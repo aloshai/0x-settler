@@ -19,6 +19,12 @@ import {
     IUniswapV3Callback
 } from "../../core/univ3forks/UniswapV3.sol";
 
+import {
+    velodromeInkFactory,
+    velodromeInkInitHash,
+    velodromeForkId
+} from "../../core/univ3forks/VelodromeSlipstream.sol";
+
 import {INK_POOL_MANAGER} from "../../core/UniswapV4Addresses.sol";
 
 // Solidity inheritance is stupid
@@ -67,6 +73,12 @@ abstract contract InkMixin is FreeMemory, SettlerBase, UniswapV4 {
         if (forkId == uniswapV3ForkId) {
             factory = uniswapV3InkFactory;
             initHash = uniswapV3InitHash;
+            callbackSelector = uint32(IUniswapV3Callback.uniswapV3SwapCallback.selector);
+        } else if (forkId == velodromeForkId) {
+            // Velodrome Slipstream on Ink — EIP-1167 minimal proxy pools
+            // delegating to CL pool implementation; standard V3 callback.
+            factory = velodromeInkFactory;
+            initHash = velodromeInkInitHash;
             callbackSelector = uint32(IUniswapV3Callback.uniswapV3SwapCallback.selector);
         } else {
             revertUnknownForkId(forkId);
